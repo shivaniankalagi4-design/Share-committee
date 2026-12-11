@@ -1,0 +1,24 @@
+/* Terms styling supplements existing style.css; keep that file unchanged. */
+#borrow-modal .modal-box {
+  width: min(650px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.borrower-terms {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid #a7d8d3;
+  border-radius: 10px;
+  background: #f1faf8;
+}
+.borrower-terms h4 { margin: 0 0 10px; font-size: 17px; }
+.terms-list { padding-left: 22px; margin: 15px 0; }
+.terms-list li { margin-bottom: 10px; line-height: 1.65; font-size: 14px; }
+.terms-check { display: flex; gap: 10px; align-items: flex-start; line-height: 1.6; }
+.terms-check input[type="checkbox"] { width: 19px; height: 19px; margin: 4px 0 0; flex-shrink: 0; accent-color: #0f766e; }
+.agreement-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin: 18px 0; }
+.agreement-card h2 { font-size: 19px; margin: 0 0 12px; }
+.agreement-contact { white-space: pre-wrap; overflow-wrap: anywhere; }
+.agreement-card summary { cursor: pointer; font-weight: 600; margin: 12px 0; }
+.agreement-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.8; }

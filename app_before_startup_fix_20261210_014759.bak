@@ -1,0 +1,128 @@
+"""Share Committee: public home and separate role-checked login pages.
+Run this file only: python app.py
+Keep the previous backend unchanged as share_core.py beside this file.
+"""
+import os
+from urllib.parse import urlsplit
+from werkzeug.routing import Map
+
+# SINGLE ADMIN: change these values here, save, then restart python app.py.
+# These three code values intentionally override old ADMIN_* environment values.
+ADMIN_NAME = 'Shivani'
+ADMIN_EMAIL = 'shivani22@gmail.com'
+ADMIN_PASSWORD = 'Shi@#22'
+
+ADMIN_EMAIL = ADMIN_EMAIL.strip().lower()
+if not ADMIN_NAME.strip() or '@' not in ADMIN_EMAIL or len(ADMIN_PASSWORD) < 8:
+    raise ValueError('Set a valid admin name/email and an admin password of at least 8 characters.')
+os.environ['ADMIN_NAME'] = 'Shivani'
+os.environ['ADMIN_EMAIL'] = 'shivani22@gmail.com'
+os.environ['ADMIN_PASSWORD'] = 'Shi@#22'
+
+
+# Preserve every existing database, stock, rent, payment and report function.
+# Bank / UPI / phone configuration remains near the top of share_core.py.
+from share_core import *  # noqa: E402,F403
+
+# Move the existing protected catalogue to /equipment, retaining endpoint
+# 'index' so all existing catalogue links and redirects continue to work.
+_rules = []
+for _rule in app.url_map.iter_rules():
+    _copy = _rule.empty()
+    if _rule.endpoint == 'index' and _rule.rule == '/':
+        _copy.rule = '/equipment'
+    _rules.append(_copy)
+app.url_map = Map(_rules, converters=app.url_map.converters)
+
+
+def portal_destination(user):
+    return url_for('admin_dashboard') if user['role'] == 'admin' else url_for('index')
+
+
+def portal_next(user):
+    """Allow only local, role-appropriate destinations after authentication."""
+    fallback = portal_destination(user)
+    target = (request.values.get('next') or '').strip()
+    if not target.startswith('/') or target.startswith('//') or '\\' in target:
+        return fallback
+    if any(ord(char) < 32 or ord(char) == 127 for char in target):
+        return fallback
+    parts = urlsplit(target)
+    if parts.scheme or parts.netloc:
+        return fallback
+    allowed = ('/admin', '/report', '/equipment') if user['role'] == 'admin' else ('/equipment', '/dashboard')
+    if not any(parts.path == path or parts.path.startswith(path + '/') for path in allowed):
+        return fallback
+    return target
+
+
+@app.route('/')
+def home():
+    # Public statements only. No inventory, bank details, or account credentials.
+    return render_template('home.html')
+
+
+def portal_login(role):
+    signed_in = current_user()
+    if signed_in is not None:
+        return redirect(portal_destination(signed_in))
+    is_admin = role == 'admin'
+    endpoint = 'admin_login' if is_admin else 'login'
+    template = 'admin_login.html' if is_admin else 'login.html'
+    if request.method == 'POST':
+        email = request.form.get('email', '').strip().lower()
+        password = request.form.get('password', '')
+        user = get_db().execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
+        permitted = user is not None and user['role'] == role
+        if is_admin:
+            permitted = permitted and email == ADMIN_EMAIL
+        if permitted and check_password_hash(user['password_hash'], password):
+            session.clear()
+            session['user_id'] = user['id']
+            flash('Administrator signed in.' if is_admin else 'Borrower signed in.', 'success')
+            return redirect(portal_next(user))
+        flash('Invalid credentials for this portal. Use the correct account and login page.', 'danger')
+        # Redirect after a failed POST so refreshing never resubmits the password.
+        return redirect(url_for(endpoint, next=request.form.get('next', '')))
+    return render_template(template, next_url=request.args.get('next', ''))
+
+
+def borrower_login():
+    return portal_login('borrower')
+
+
+# Keep /login and endpoint 'login' for existing registration links and helpers.
+app.view_functions['login'] = borrower_login
+app.add_url_rule('/borrower/login', endpoint='borrower_login',
+                 view_func=borrower_login, methods=['GET', 'POST'])
+
+
+@app.route('/admin/login', methods=['GET', 'POST'])
+def admin_login():
+    return portal_login('admin')
+
+
+def public_logout():
+    session.clear()
+    flash('You have been signed out.', 'info')
+    return redirect(url_for('home'))
+
+
+app.view_functions['logout'] = public_logout
+
+
+@app.before_request
+def choose_admin_portal():
+    # The original admin decorator remains active too. Signed-out admin URLs
+    # go directly to the admin login rather than the borrower login.
+    if current_user() is None and request.endpoint != 'admin_login':
+        if request.path == '/admin' or request.path.startswith('/admin/') or request.path == '/report' or request.path.startswith('/report/'):
+            return redirect(url_for('admin_login', next=request.full_path.rstrip('?')))
+
+
+if __name__ == '__main__':
+    print('Share Committee: http://127.0.0.1:5050')
+    print('Borrower login: http://127.0.0.1:5050/borrower/login')
+    print('Administrator login: http://127.0.0.1:5050/admin/login')
+    print(f'Single configured administrator: {ADMIN_EMAIL}')
+    app.run(host='127.0.0.1', port=5050, debug=False)

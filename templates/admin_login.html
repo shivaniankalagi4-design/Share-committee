@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Administrator Login{% endblock %}
+{% block content %}
+<section class="auth-card sc-login sc-admin-login">
+  <p class="sc-eyebrow">ADMINISTRATOR PORTAL</p>
+  <h1>Manage sharing responsibly.</h1>
+  <p class="muted">Sign in with the single administrator account configured by the project owner.</p>
+  <form method="post" action="{{ url_for('admin_login') }}">
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <label for="admin-email">Administrator email</label>
+    <input type="email" id="admin-email" name="email" autocomplete="username" required autofocus>
+    <label for="admin-password">Password</label>
+    <div class="password-wrap">
+      <input type="password" id="admin-password" name="password" autocomplete="current-password" required>
+      <button type="button" class="password-toggle" data-target="admin-password" aria-pressed="false" aria-controls="admin-password" aria-label="Show password">Show</button>
+    </div>
+    <button class="btn btn-primary full" type="submit">Sign in as Administrator</button>
+  </form>
+  <p class="sc-admin-note">No public admin registration. Borrower accounts cannot sign in through this portal.</p>
+  <p class="center muted">Borrower? <a href="{{ url_for('borrower_login') }}">Use Borrower Login</a></p>
+  <p class="center"><a href="{{ url_for('home') }}">Back to Home</a></p>
+</section>
+{% endblock %}

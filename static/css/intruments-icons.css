@@ -1,0 +1,81 @@
+/* Instrument icons are rendered by Flask/Jinja.
+   No icon JavaScript is required. */
+
+.instrument-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.4;
+}
+
+.instrument-title > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.instrument-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  padding: 6px;
+  border-radius: 12px;
+  color: #0f766e;
+  background: #e7f6f2;
+  vertical-align: middle;
+}
+
+.instrument-icon svg {
+  display: block;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+}
+
+.instrument-icon-oscilloscope,
+.instrument-icon-projector {
+  color: #1d4ed8;
+  background: #edf3ff;
+}
+
+.instrument-icon-arduino,
+.instrument-icon-raspberry {
+  color: #6d28d9;
+  background: #f3edff;
+}
+
+.instrument-icon-soldering,
+.instrument-icon-power {
+  color: #b45309;
+  background: #fff5e6;
+}
+
+.instrument-icon-printer,
+.instrument-icon-caliper {
+  color: #0e7490;
+  background: #eaf8fc;
+}
+
+.instrument-icon-camera {
+  color: #be185d;
+  background: #fdf0f6;
+}
+
+@media (max-width: 600px) {
+  .instrument-title {
+    gap: 9px;
+  }
+
+  .instrument-icon {
+    flex-basis: 46px;
+    width: 46px;
+    height: 46px;
+  }
+
+  .instrument-icon svg {
+    width: 34px;
+    height: 34px;
+  }
+}

@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Monthly Usage & Rent Report{% endblock %}
+{% block content %}
+<div class="report-head">
+  <div>
+    <h1>Monthly usage &amp; rent report</h1>
+    <p class="muted">Counts <strong>admin-approved</strong> borrows by approval month. Rejected or unapproved requests are excluded.</p>
+  </div>
+  <form class="month-picker" method="get" action="{{ url_for('report') }}">
+    <label for="month">Month</label>
+    <select id="month" name="month" data-autosubmit="true">
+      {% set month_values = months|map(attribute=0)|list %}
+      {% if month not in month_values %}<option value="{{ month }}" selected>{{ month }}</option>{% endif %}
+      {% for value, label in months %}
+        {% if value == month %}
+        <option value="{{ value }}" selected>{{ label }}</option>
+        {% else %}
+        <option value="{{ value }}">{{ label }}</option>
+        {% endif %}
+      {% endfor %}
+    </select>
+    <button class="btn btn-sm btn-outline" type="submit">View</button>
+    <a class="btn btn-outline" href="{{ url_for('report_csv', month=month) }}">Export CSV</a>
+  </form>
+</div>
+
+<div class="stats">
+  <div class="stat good"><span>&#8377;{{ summary.rent_collected|rupees }}</span><label>Rent received (this month)</label></div>
+  <div class="stat warn"><span>&#8377;{{ summary.rent_due|rupees }}</span><label>Rent due (this month's borrows)</label></div>
+  <div class="stat"><span>{{ summary.total_borrows }}</span><label>Approved borrows</label></div>
+  <div class="stat"><span>{{ summary.units_borrowed }}</span><label>Units borrowed</label></div>
+  <div class="stat"><span>{{ summary.unique_borrowers }}</span><label>Unique borrowers</label></div>
+  <div class="stat warn"><span>{{ summary.pending_count }}</span><label>Still out</label></div>
+  <div class="stat good"><span>&#8377;{{ summary.value_shared|rupees }}</span><label>Purchase cost avoided</label></div>
+  <div class="stat danger"><span>{{ requests_summary.rejected }}</span><label>Rejected requests</label></div>
+</div>
+
+{% if requests_summary.awaiting %}<p class="muted">{{ requests_summary.awaiting }} request(s) from this month still await approval (<a href="{{ url_for('admin_dashboard', _anchor='requests') }}">review</a>).</p>{% endif %}
+{% if summary.total_borrows == 0 %}<p class="empty">No approved borrowing activity for this month.</p>{% endif %}
+
+<div class="two-col">
+  <section class="panel">
+    <h2>Units borrowed - last 6 months</h2>
+    {% if trend %}{% set max_units = (trend|map(attribute='units')|max) or 1 %}
+    <div class="bars">
+      {% for t in trend %}{% set step = (((t.units / max_units * 100)|round|int / 10)|round|int) * 10 %}
+      <div class="bar-row {{ 'current' if t.month == month else '' }}">
+        <span class="bar-label">{{ t.month }}</span><div class="bar-track"><div class="bar-fill w-{{ step }}"></div></div><span class="bar-value">{{ t.units }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="muted">No data yet.</p>{% endif %}
+  </section>
+  <section class="panel">
+    <h2>Usage by category</h2>
+    {% if by_category %}{% set max_cat = (by_category|map(attribute='units')|max) or 1 %}
+    <div class="bars">
+      {% for c in by_category %}{% set step = (((c.units / max_cat * 100)|round|int / 10)|round|int) * 10 %}
+      <div class="bar-row"><span class="bar-label">{{ c.category }}</span><div class="bar-track"><div class="bar-fill alt w-{{ step }}"></div></div><span class="bar-value">{{ c.units }}</span></div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="muted">No data for this month.</p>{% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Most used equipment</h2>
+  {% if top_equipment %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Equipment</th><th>Category</th><th>Times</th><th>Units</th><th>Rent billed</th><th>Value shared</th></tr></thead>
+    <tbody>
+      {% for e in top_equipment %}<tr><td><strong>{{ e.name }}</strong></td><td>{{ e.category }}</td><td>{{ e.times }}</td><td>{{ e.units }}</td><td>&#8377;{{ e.rent|rupees }}</td><td>&#8377;{{ e.value|rupees }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="muted">No data for this month.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>Approved borrow &amp; payment records</h2>
+  {% if records %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Equipment</th><th>Borrower</th><th>Qty</th><th>Approved</th><th>Due</th><th>Returned</th><th>Rent &amp; payment</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for r in records %}
+      <tr>
+        <td>{{ r.equipment_name }}</td><td>{{ r.borrower_name }}</td><td>{{ r.quantity }}</td>
+        <td>{{ r.borrow_date|pretty_date }}</td><td>{{ r.due_date|pretty_date }}</td><td>{{ r.return_date|pretty_date }}</td>
+        <td><strong>&#8377;{{ r.rent_amount|rupees }}</strong> <span class="muted">({{ r.payment_method }})</span>
+          {% if r.payment_status == 'paid' %}<span class="status ok">Paid</span>{% else %}<span class="status low">Due</span>{% endif %}
+          {% if r.payment_ref %}<br><small class="muted">{{ r.payment_ref }}</small>{% endif %}</td>
+        <td>{% if r.status == 'returned' %}<span class="status ok">Returned</span>
+          {% elif r.status == 'return_requested' %}<span class="status pending">Return check</span>
+          {% else %}<span class="status low">With borrower</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="muted">No records for this month.</p>{% endif %}
+</section>
+{% endblock %}

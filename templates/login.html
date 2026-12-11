@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Borrower Login{% endblock %}
+{% block content %}
+<section class="auth-card sc-login">
+  <p class="sc-eyebrow">BORROWER PORTAL</p>
+  <h1>Welcome back, borrower.</h1>
+  <p class="muted">Sign in to explore equipment, request rental days, and track your borrows.</p>
+  <form method="post" action="{{ url_for('borrower_login') }}">
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <label for="borrower-email">Borrower email</label>
+    <input type="email" id="borrower-email" name="email" autocomplete="username" required autofocus>
+    <label for="borrower-password">Password</label>
+    <div class="password-wrap">
+      <input type="password" id="borrower-password" name="password" autocomplete="current-password" required>
+      <button type="button" class="password-toggle" data-target="borrower-password" aria-pressed="false" aria-controls="borrower-password" aria-label="Show password">Show</button>
+    </div>
+    <button class="btn btn-primary full" type="submit">Sign in as Borrower</button>
+  </form>
+  <p class="center muted">New borrower? <a href="{{ url_for('register') }}">Create an account</a></p>
+  <p class="center muted">Administrator? <a href="{{ url_for('admin_login') }}">Use Admin Login</a></p>
+  <p class="center"><a href="{{ url_for('home') }}">Back to Home</a></p>
+</section>
+{% endblock %}

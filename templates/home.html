@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="sc-hero">
+  <div>
+    <p class="sc-eyebrow">WELCOME TO SHARE COMMITTEE</p>
+    <h1>Share resources.<br><span>Build possibilities.</span></h1>
+    <p class="sc-lead">Access the instruments you need, for the time you need them. A simple space for responsible equipment sharing, clear rental charges, and administrator-approved borrowing.</p>
+    <div class="sc-actions">
+      {% if current_user %}
+        <a class="btn btn-primary" href="{{ url_for('admin_dashboard') if current_user.role == 'admin' else url_for('index') }}">{{ 'Open Admin Dashboard' if current_user.role == 'admin' else 'Browse Equipment' }}</a>
+        {% if current_user.role == 'borrower' %}<a class="btn btn-outline" href="{{ url_for('dashboard') }}">My Borrows</a>{% endif %}
+      {% else %}
+        <a class="btn btn-primary" href="{{ url_for('register') }}">Join as a Borrower</a>
+        <a class="btn btn-outline" href="{{ url_for('borrower_login') }}">Borrower Login</a>
+      {% endif %}
+    </div>
+    <p class="small-note muted">Equipment is visible only after sign-in. Every issue requires administrator approval.</p>
+  </div>
+  <aside class="sc-message">
+    <span class="sc-symbol" aria-hidden="true">SC</span>
+    <h2>One committee.<br>Shared opportunities.</h2>
+    <p>“The right resource, in responsible hands, can turn an idea into something real.”</p>
+    <ul>
+      <li>Choose a quantity and 1–30 rental days</li>
+      <li>See your calculated rent before requesting</li>
+      <li>Pay cash or use the Admin's online receiving details</li>
+      <li>Request a return for administrator confirmation</li>
+    </ul>
+  </aside>
+</section>
+<section class="sc-section" aria-labelledby="about-title">
+  <p class="sc-eyebrow">WHY SHARE?</p>
+  <h2 id="about-title">Useful equipment deserves to be used.</h2>
+  <p class="sc-intro">Share Committee connects borrowers with a managed equipment collection. It brings requests, approvals, rental information, and returns into one organised workflow.</p>
+  <div class="sc-grid">
+    <article class="sc-card"><span class="sc-number">01</span><h3>Access over ownership</h3><p>Borrow equipment for a short-term task instead of purchasing an item you may only need occasionally.</p></article>
+    <article class="sc-card"><span class="sc-number">02</span><h3>Clarity at every step</h3><p>Review rental charges, payment status, and expected return dates from your borrower dashboard.</p></article>
+    <article class="sc-card"><span class="sc-number">03</span><h3>Responsibility comes first</h3><p>Equipment is issued after approval and made available again only after a confirmed return.</p></article>
+  </div>
+</section>
+<section class="sc-section" aria-labelledby="steps-title">
+  <h2 id="steps-title">A simple path from request to return</h2>
+  <div class="sc-grid sc-four">
+    <article class="sc-card"><h3>1. Register &amp; sign in</h3><p>Create a borrower account to access the equipment catalogue.</p></article>
+    <article class="sc-card"><h3>2. Choose &amp; request</h3><p>Select equipment, quantity, and rental days. Review rent and choose a payment method.</p></article>
+    <article class="sc-card"><h3>3. Wait for approval</h3><p>The administrator checks availability and verifies online payment where applicable.</p></article>
+    <article class="sc-card"><h3>4. Use &amp; return</h3><p>Use equipment responsibly and request return. The administrator confirms receipt.</p></article>
+  </div>
+</section>
+<section class="sc-bottom">
+  <div><h2>Share fairly. Use carefully. Return responsibly.</h2><p>Small acts of responsibility keep shared resources available for the next idea.</p></div>
+  {% if not current_user %}<a class="btn btn-primary" href="{{ url_for('admin_login') }}">Administrator Login</a>{% endif %}
+</section>
+{% endblock %}

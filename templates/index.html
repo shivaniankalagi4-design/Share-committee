@@ -1,0 +1,480 @@
+{% extends 'base.html' %}
+{% from '_instrument_icons.html' import instrument_icon %}
+
+{% block title %}Browse Equipment{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/terms.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+
+  <h1>Share instruments. Save money. Reduce waste.</h1>
+
+  <p>
+    Choose equipment, quantity, and
+    <strong>rental days (1 to {{ max_loan_days }})</strong>.
+    The return date is calculated automatically.
+    Pay cash at handover / delivery or online to the administrator.
+  </p>
+
+  <form class="filters"
+        method="get"
+        action="{{ url_for('index') }}">
+
+    <input type="text"
+           name="q"
+           value="{{ q }}"
+           placeholder="Search equipment or location...">
+
+    <select name="category">
+      <option value="">All categories</option>
+
+      {% for c in all_equipment_categories %}
+        {% if c == category %}
+          <option value="{{ c }}" selected>{{ c }}</option>
+        {% else %}
+          <option value="{{ c }}">{{ c }}</option>
+        {% endif %}
+      {% endfor %}
+    </select>
+
+    {% if only_available %}
+      <label class="check">
+        <input type="checkbox"
+               name="available"
+               value="1"
+               checked>
+        Available only
+      </label>
+    {% else %}
+      <label class="check">
+        <input type="checkbox"
+               name="available"
+               value="1">
+        Available only
+      </label>
+    {% endif %}
+
+    <button class="btn btn-primary" type="submit">
+      Search
+    </button>
+
+  </form>
+</section>
+
+{% if current_user.role == 'admin' %}
+<div class="notice-bar">
+  Signed in as <strong>Admin</strong>.
+  Review requests in the
+  <a href="{{ url_for('admin_dashboard', _anchor='requests') }}">
+    Admin Dashboard
+  </a>.
+</div>
+{% endif %}
+
+<h2 class="section-title">Equipment catalogue</h2>
+
+<div class="grid">
+
+  {% for item in items %}
+    {% set mine = my_status.get(item.id) %}
+
+    <article class="card">
+
+      <div class="card-top">
+        <span class="chip">{{ item.category }}</span>
+
+        {% if item.available_qty == 0 %}
+          <span class="status out">Out of stock</span>
+        {% elif item.low_stock_threshold >= item.available_qty %}
+          <span class="status low">Low stock</span>
+        {% else %}
+          <span class="status ok">Available</span>
+        {% endif %}
+      </div>
+
+      <h3 class="instrument-title">
+        {{ instrument_icon(item.name, item.category) }}
+        <span>{{ item.name }}</span>
+      </h3>
+
+      <p class="muted">{{ item.description }}</p>
+
+      <p class="meta">
+        {{ item.location }}
+        &middot;
+        Value &#8377;{{ item.estimated_value|rupees }}
+        <br>
+        <strong>
+          Rent: &#8377;{{ item.rent_per_day|rupees }}/day
+        </strong>
+      </p>
+
+      <div class="card-bottom">
+
+        <div>
+          <span class="avail">
+            {{ item.available_qty }} of {{ item.total_qty }} available
+          </span>
+
+          {% if item.pending_units %}
+            <br>
+            <small class="muted">
+              {{ item.pending_units }} unit(s) in pending requests
+            </small>
+          {% endif %}
+        </div>
+
+        {% if current_user.role == 'borrower' %}
+
+          {% if mine == 'pending' %}
+
+            <a class="btn btn-sm btn-outline"
+               href="{{ url_for('dashboard') }}">
+              Requested
+            </a>
+
+          {% elif mine in ('borrowed', 'return_requested') %}
+
+            <a class="btn btn-sm btn-outline"
+               href="{{ url_for('dashboard') }}">
+              With you
+            </a>
+
+          {% elif item.available_qty > 0 %}
+
+            <button type="button"
+                    class="btn btn-sm btn-primary borrow-btn"
+                    data-id="{{ item.id }}"
+                    data-name="{{ item.name }}"
+                    data-max="{{ item.available_qty }}"
+                    data-rent="{{ item.rent_per_day }}">
+              Request to rent
+            </button>
+
+          {% else %}
+
+            <span class="muted">Unavailable</span>
+
+          {% endif %}
+
+        {% else %}
+
+          <a class="btn btn-sm btn-outline"
+             href="{{ url_for('admin_dashboard') }}">
+            Manage
+          </a>
+
+        {% endif %}
+
+      </div>
+    </article>
+
+  {% else %}
+
+    <p class="empty">
+      No equipment matches this category or search.
+      The administrator can add equipment through the Admin Dashboard.
+    </p>
+
+  {% endfor %}
+
+</div>
+
+<div id="borrow-modal"
+     class="modal hidden"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="modal-title"
+     data-upi-id="{{ admin_upi_id }}"
+     data-upi-name="{{ admin_upi_name }}"
+     data-max-days="{{ max_loan_days }}"
+     data-today="{{ today }}">
+
+  <div class="modal-box">
+
+    <h3 id="modal-title">Request equipment</h3>
+
+    <form id="borrow-form"
+          method="post"
+          action="{{ url_for('borrow') }}">
+
+      <input type="hidden"
+             id="equipment_id"
+             name="equipment_id">
+
+      <label for="quantity">Quantity</label>
+
+      <input type="number"
+             id="quantity"
+             name="quantity"
+             min="1"
+             step="1"
+             value="1"
+             required>
+
+      <label for="days">
+        How many days do you need it?
+        (1 to {{ max_loan_days }} days)
+      </label>
+
+      <input type="number"
+             id="days"
+             name="days"
+             min="1"
+             max="{{ max_loan_days }}"
+             step="1"
+             value="7"
+             required>
+
+      <p class="muted small-note">
+        Starts today ({{ today|pretty_date }})
+        &middot; Return by:
+        <strong id="auto-due-date">-</strong>
+        (calculated automatically)
+      </p>
+
+      <label for="purpose">Purpose</label>
+
+      <input type="text"
+             id="purpose"
+             name="purpose"
+             maxlength="200"
+             placeholder="e.g. Mini project, lab work">
+
+      <div class="rent-summary" id="rent-summary">
+        Total rent: &#8377;0
+      </div>
+
+      <strong>Payment method</strong>
+
+      <div class="radio-row">
+
+        <label class="check">
+          <input type="radio"
+                 name="payment_method"
+                 value="cash"
+                 checked>
+          Cash at handover / on delivery
+        </label>
+
+        <label class="check">
+          <input type="radio"
+                 name="payment_method"
+                 value="online">
+          Online payment to Admin (UPI / Bank transfer)
+        </label>
+
+      </div>
+
+      <p id="cash-pay-note" class="muted small-note">
+        Pay the total rent in cash when collecting the item /
+        on delivery. Admin marks it paid.
+      </p>
+
+      <div id="online-pay-box" class="pay-box hidden">
+
+        <div>
+          <strong>Pay to Admin (UPI or bank transfer)</strong>
+        </div>
+
+        {% if admin_bank.holder %}
+          <div>
+            Account holder:
+            <strong>{{ admin_bank.holder }}</strong>
+          </div>
+        {% endif %}
+
+        {% if admin_bank.bank %}
+          <div>
+            Bank: {{ admin_bank.bank }}
+            {% if admin_bank.branch %}
+              &middot; {{ admin_bank.branch }}
+            {% endif %}
+          </div>
+        {% endif %}
+
+        {% if admin_bank.account %}
+          <div>
+            Account No.:
+            <code>{{ admin_bank.account }}</code>
+
+            <button type="button"
+                    class="btn btn-sm btn-outline"
+                    data-copy="{{ admin_bank.account }}">
+              Copy
+            </button>
+          </div>
+        {% endif %}
+
+        {% if admin_bank.ifsc %}
+          <div>
+            IFSC:
+            <code>{{ admin_bank.ifsc }}</code>
+
+            <button type="button"
+                    class="btn btn-sm btn-outline"
+                    data-copy="{{ admin_bank.ifsc }}">
+              Copy
+            </button>
+          </div>
+        {% endif %}
+
+        <div>
+          UPI ID:
+          <code id="upi-id-text">{{ admin_upi_id }}</code>
+          ({{ admin_upi_name }})
+
+          <button type="button"
+                  class="btn btn-sm btn-outline"
+                  data-copy="{{ admin_upi_id }}">
+            Copy
+          </button>
+        </div>
+
+        {% if admin_phone %}
+          <div>
+            Admin phone:
+            <a href="tel:{{ admin_bank.tel }}">
+              {{ admin_phone }}
+            </a>
+
+            <button type="button"
+                    class="btn btn-sm btn-outline"
+                    data-copy="{{ admin_phone }}">
+              Copy
+            </button>
+          </div>
+        {% endif %}
+
+        <div>
+          <a id="upi-pay-link"
+             class="btn btn-sm btn-outline"
+             href="#">
+            Pay <span id="upi-amount">&#8377;0</span>
+            in UPI app
+          </a>
+        </div>
+
+        <label for="payment_ref">
+          UPI / Bank Transaction / UTR No.
+        </label>
+
+        <input type="text"
+               id="payment_ref"
+               name="payment_ref"
+               maxlength="80"
+               placeholder="Enter transaction reference after paying">
+
+        <small class="muted">
+          Money goes directly to Admin.
+          You may submit now and add the UTR from My Borrows
+          before approval.
+        </small>
+
+      </div>
+
+      <section class="borrower-terms"
+               aria-labelledby="terms-heading">
+
+        <h4 id="terms-heading">
+          Borrower details and Terms &amp; Conditions
+        </h4>
+
+        <p class="muted small-note">
+          Check your details and accept all five conditions.
+        </p>
+
+        <label for="agreement-name">
+          Name from your signed-in account
+        </label>
+
+        <input type="text"
+               id="agreement-name"
+               value="{{ current_user.name }}"
+               readonly>
+
+        <label for="borrower_address">Your address</label>
+
+        <textarea id="borrower_address"
+                  name="borrower_address"
+                  minlength="10"
+                  maxlength="500"
+                  rows="3"
+                  autocomplete="street-address"
+                  required></textarea>
+
+        <label for="borrower_phone">Your phone number</label>
+
+        <input type="text"
+               id="borrower_phone"
+               name="borrower_phone"
+               value="{{ current_user.phone or '' }}"
+               data-original="{{ current_user.phone or '' }}"
+               maxlength="25"
+               autocomplete="tel"
+               inputmode="tel"
+               required>
+
+        <ol class="terms-list">
+          {% for term in borrower_terms %}
+            <li>{{ term }}</li>
+          {% endfor %}
+        </ol>
+
+        <input type="hidden"
+               name="terms_version"
+               value="{{ borrower_terms_version }}">
+
+        <label class="terms-check" for="terms_accepted">
+
+          <input type="checkbox"
+                 id="terms_accepted"
+                 name="terms_accepted"
+                 value="1"
+                 required>
+
+          <span>
+            I have read and agree to all five Terms and Conditions
+            and confirm that my details are correct.
+          </span>
+
+        </label>
+
+        <p class="muted small-note">
+          Agreement applies to this request only.
+          Your address and phone are available to the
+          administrator for managing this borrowing.
+        </p>
+
+      </section>
+
+      <p id="borrow-error" class="error"></p>
+
+      <div class="modal-actions">
+
+        <button type="button"
+                class="btn btn-outline"
+                id="cancel-borrow">
+          Cancel
+        </button>
+
+        <button type="submit" class="btn btn-primary">
+          Accept terms &amp; submit request
+        </button>
+
+      </div>
+
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/terms.js') }}"></script>
+{% endblock %}

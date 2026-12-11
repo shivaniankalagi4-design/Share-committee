@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}My Borrows{% endblock %}
+{% block content %}
+<h1>My borrows, rent &amp; payments</h1>
+<p class="muted">Stock is assigned after Admin approves. Choose <strong>Cash at handover / delivery</strong> or <strong>Online UPI / bank transfer to Admin</strong> when requesting.</p>
+
+<!-- 1. Pending approval + online UTR submission -->
+<section class="panel">
+  <h2>&#9203; Waiting for admin approval ({{ pending|length }})</h2>
+  {% if pending %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Equipment</th><th>Qty</th><th>Needed until</th><th>Rent</th><th>Payment details</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for r in pending %}
+      <tr class="pending">
+        <td>#{{ r.id }}</td>
+        <td><strong>{{ r.equipment_name }}</strong><br><span class="muted">{{ r.location }}</span></td>
+        <td>{{ r.quantity }}</td>
+        <td>{{ r.due_date|pretty_date }}</td>
+        <td><strong>&#8377;{{ r.rent_amount|rupees }}</strong><br><small class="muted">{{ r.rent_days }}d &times; {{ r.quantity }} &times; &#8377;{{ r.rent_per_day|rupees }}</small></td>
+        <td>
+          {% if r.payment_method == 'online' %}
+            <strong>Online to Admin</strong>
+            {% if r.payment_status == 'paid' %}<span class="status ok">Paid</span>
+            {% elif r.payment_status == 'verification' %}<span class="status pending">Verifying UTR</span>
+            {% else %}<span class="status low">Payment due</span>{% endif %}
+            {% if r.payment_status != 'paid' and r.rent_amount > 0 %}
+              <div class="pay-box">
+                <div><strong>Admin bank &amp; UPI details</strong></div>
+                {% if admin_bank.holder %}<div>Account holder: <strong>{{ admin_bank.holder }}</strong></div>{% endif %}
+                {% if admin_bank.bank %}<div>Bank: {{ admin_bank.bank }}{% if admin_bank.branch %} &middot; {{ admin_bank.branch }}{% endif %}</div>{% endif %}
+                {% if admin_bank.account %}
+                <div>Account No.: <code>{{ admin_bank.account }}</code>
+                  <button type="button" class="btn btn-sm btn-outline" data-copy="{{ admin_bank.account }}">Copy</button></div>
+                {% endif %}
+                {% if admin_bank.ifsc %}
+                <div>IFSC: <code>{{ admin_bank.ifsc }}</code>
+                  <button type="button" class="btn btn-sm btn-outline" data-copy="{{ admin_bank.ifsc }}">Copy</button></div>
+                {% endif %}
+                <div>UPI: <code>{{ admin_upi_id }}</code> ({{ admin_upi_name }})
+                  <button type="button" class="btn btn-sm btn-outline" data-copy="{{ admin_upi_id }}">Copy</button></div>
+                {% if admin_phone %}
+                <div>Admin phone: <a href="tel:{{ admin_bank.tel }}">{{ admin_phone }}</a>
+                  <button type="button" class="btn btn-sm btn-outline" data-copy="{{ admin_phone }}">Copy</button></div>
+                {% endif %}
+                <div><a class="btn btn-sm btn-outline" href="{{ upi_link(r.rent_amount, 'Request #' ~ r.id ~ ' ' ~ r.equipment_name) }}">Pay &#8377;{{ r.rent_amount|rupees }} in UPI app</a></div>
+                <form class="upi-form" method="post" action="{{ url_for('submit_payment_ref', record_id=r.id) }}">
+                  <input type="text" name="payment_ref" value="{{ r.payment_ref or '' }}" minlength="4" maxlength="80" placeholder="Enter UPI / bank UTR no." required>
+                  <button class="btn btn-sm btn-primary" type="submit">Save UTR</button>
+                </form>
+              </div>
+            {% elif r.payment_ref %}<br><small class="muted">UTR: <code>{{ r.payment_ref }}</code></small>{% endif %}
+          {% else %}
+            <strong>Cash / delivery</strong>
+            {% if r.payment_status == 'paid' %}<span class="status ok">Paid</span>{% else %}<span class="status low">Cash due</span>
+            <br><small class="muted">Pay &#8377;{{ r.rent_amount|rupees }} cash at handover / delivery</small>{% endif %}
+          {% endif %}
+        </td>
+        <td>
+          <form method="post" action="{{ url_for('cancel_request', record_id=r.id) }}" data-confirm="Cancel this request?">
+            <button class="btn btn-sm btn-outline" type="submit">Cancel request</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="empty">No requests waiting. <a href="{{ url_for('index') }}">Browse equipment</a> to rent something.</p>{% endif %}
+</section>
+
+<!-- 2. Approved & with me -->
+<section class="panel">
+  <h2>Approved &amp; with me ({{ active|length }})</h2>
+  {% if active %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Equipment</th><th>Qty</th><th>Approved on</th><th>Return by</th><th>Rent &amp; payment</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for r in active %}
+      {% set state = due_status(r) %}
+      <tr class="{{ state }}">
+        <td><strong>{{ r.equipment_name }}</strong><br><span class="muted">{{ r.category }} &middot; {{ r.location }}</span></td>
+        <td>{{ r.quantity }}</td>
+        <td>{{ r.borrow_date|pretty_date }}</td>
+        <td>{{ r.due_date|pretty_date }}</td>
+        <td>
+          <strong>&#8377;{{ r.rent_amount|rupees }}</strong> <span class="muted">({{ 'Online' if r.payment_method == 'online' else 'Cash' }})</span><br>
+          {% if r.payment_status == 'paid' %}<span class="status ok">Paid</span>
+          {% elif r.payment_status == 'verification' %}<span class="status pending">Verifying</span>
+          {% else %}<span class="status low">{{ 'Pay cash at desk' if r.payment_method == 'cash' else 'Unpaid' }}</span>{% endif %}
+          {% if r.payment_ref %}<br><small class="muted">Ref: {{ r.payment_ref }}</small>{% endif %}
+        </td>
+        <td>
+          {% if r.status == 'return_requested' %}<span class="status pending">Return awaiting admin</span>
+          {% elif state == 'overdue' %}<span class="status out">Overdue</span>
+          {% elif state == 'due-soon' %}<span class="status low">Due soon</span>
+          {% else %}<span class="status ok">On time</span>{% endif %}
+        </td>
+        <td>
+          {% if r.status == 'borrowed' %}
+          <form method="post" action="{{ url_for('return_item', record_id=r.id) }}"><button class="btn btn-sm btn-primary" type="submit">Request return</button></form>
+          {% else %}<span class="muted">Hand over at lab / waiting</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="muted">No approved equipment with you right now.</p>{% endif %}
+</section>
+
+<!-- 3. Rejected / cancelled -->
+{% if closed_requests %}
+<section class="panel">
+  <h2>Rejected / cancelled requests</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Equipment</th><th>Qty</th><th>Rent</th><th>Updated on</th><th>Decision</th><th>Admin note</th></tr></thead>
+    <tbody>
+      {% for r in closed_requests %}
+      <tr>
+        <td>#{{ r.id }}</td><td>{{ r.equipment_name }}</td><td>{{ r.quantity }}</td><td>&#8377;{{ r.rent_amount|rupees }}</td>
+        <td>{{ (r.decided_at or r.requested_at)|pretty_date }}</td>
+        <td>{% if r.status == 'rejected' %}<span class="status rejected">Rejected</span>{% else %}<span class="status returned">Cancelled by you</span>{% endif %}</td>
+        <td>{{ r.admin_note or '-' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endif %}
+
+<!-- 4. Return history -->
+<section class="panel">
+  <h2>Return history</h2>
+  {% if history %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Equipment</th><th>Qty</th><th>Approved on</th><th>Due date</th><th>Returned on</th><th>Rent &amp; payment</th></tr></thead>
+    <tbody>
+      {% for r in history %}
+      <tr>
+        <td>{{ r.equipment_name }}</td><td>{{ r.quantity }}</td><td>{{ r.borrow_date|pretty_date }}</td>
+        <td>{{ r.due_date|pretty_date }}</td><td>{{ r.return_date|pretty_date }}</td>
+        <td>&#8377;{{ r.rent_amount|rupees }} <span class="muted">({{ r.payment_method }})</span>
+          {% if r.payment_status == 'paid' %}<span class="status ok">Paid</span>{% else %}<span class="status low">Unpaid</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="muted">Nothing returned yet.</p>{% endif %}
+</section>
+{% endblock %}

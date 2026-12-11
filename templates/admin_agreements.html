@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Borrower Agreements{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/terms.css') }}">
+{% endblock %}
+{% block content %}
+<section class="report-head">
+  <div>
+    <h1>Borrower Agreements</h1>
+    <p class="muted">Latest 200 recorded agreements. Existing requests made before this update have no recorded acceptance and are not listed.</p>
+  </div>
+  <a class="btn btn-outline" href="{{ url_for('admin_dashboard') }}">Back to Admin Dashboard</a>
+</section>
+<p class="notice-bar">Private borrower details: use only to manage the relevant borrowing. Acceptance records a declaration; it does not verify identity or automatically calculate damage charges. Acceptance timestamps below use UTC.</p>
+{% for agreement in agreements %}
+<article class="agreement-card">
+  <h2>Request #{{ agreement.borrow_record_id }} &mdash; {{ agreement.equipment_name }}</h2>
+  <p><strong>Status:</strong> {{ agreement.status|replace('_', ' ') }} &middot;
+     <strong>Quantity:</strong> {{ agreement.quantity }} &middot;
+     <strong>Duration:</strong> {{ agreement.rent_days }} days &middot;
+     <strong>Rent:</strong> &#8377;{{ agreement.rent_amount|rupees }}</p>
+  <p><strong>Borrower:</strong> {{ agreement.full_name }}</p>
+  <p><strong>Phone:</strong> {{ agreement.phone }}</p>
+  <p><strong>Address:</strong></p>
+  <p class="agreement-contact">{{ agreement.address }}</p>
+  <p><strong>Terms accepted:</strong> Yes &middot;
+     <strong>Version:</strong> {{ agreement.terms_version }} &middot;
+     <strong>Accepted at (UTC):</strong> {{ agreement.accepted_at }}</p>
+  <details>
+    <summary>View the exact terms accepted for this request</summary>
+    <div class="agreement-text">{{ agreement.terms_text }}</div>
+  </details>
+</article>
+{% else %}
+<p class="empty">No recorded agreements yet. New requests appear here after a borrower accepts the terms and submits a valid request.</p>
+{% endfor %}
+{% endblock %}

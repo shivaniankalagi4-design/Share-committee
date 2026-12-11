@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Borrower Registration{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <h1>Borrower registration</h1>
+  <p class="muted">Register as a borrower to view and request equipment after signing in.
+     Equipment is managed by the single lab Admin.</p>
+
+  <form method="post" action="{{ url_for('register') }}">
+    <label for="reg-name">Full name</label>
+    <input type="text" id="reg-name" name="name" autocomplete="name" required>
+
+    <label for="reg-email">Email</label>
+    <input type="email" id="reg-email" name="email" autocomplete="email" required>
+
+    <label for="reg-password">Password (minimum 6 characters)</label>
+    <div class="password-wrap">
+      <input type="password" id="reg-password" name="password" autocomplete="new-password" minlength="6" required>
+      <button type="button" class="password-toggle" data-target="reg-password"
+              aria-pressed="false" aria-controls="reg-password" aria-label="Show password">Show</button>
+    </div>
+
+    <label for="reg-phone">Phone</label>
+    <input type="text" id="reg-phone" name="phone" autocomplete="tel" placeholder="e.g. 9876543210">
+
+    <label for="reg-org">Organization / Department</label>
+    <input type="text" id="reg-org" name="organization" autocomplete="organization" placeholder="e.g. Dept. of ECE">
+
+    <button class="btn btn-primary full" type="submit">Create borrower account</button>
+  </form>
+
+  <p class="muted center">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
+  <p class="muted center small-note">Administrator accounts cannot be registered here. <a href="{{ url_for('admin_login') }}">Admin Login</a>.</p>
+</div>
+{% endblock %}

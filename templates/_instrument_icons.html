@@ -1,0 +1,235 @@
+{% macro instrument_icon(name, category='') %}
+
+  {% set label = name|string|lower %}
+  {% set group = category|string|lower %}
+
+  {% if 'multimeter' in label or 'multi meter' in label or 'voltmeter' in label or 'ammeter' in label %}
+    {% set kind = 'multimeter' %}
+
+  {% elif 'oscilloscope' in label or 'dso' in label %}
+    {% set kind = 'oscilloscope' %}
+
+  {% elif 'arduino' in label or 'microcontroller' in label %}
+    {% set kind = 'arduino' %}
+
+  {% elif 'raspberry' in label or 'single-board computer' in label %}
+    {% set kind = 'raspberry' %}
+
+  {% elif 'solder' in label %}
+    {% set kind = 'soldering' %}
+
+  {% elif 'power supply' in label or 'bench supply' in label %}
+    {% set kind = 'power' %}
+
+  {% elif '3d print' in label or '3 d print' in label %}
+    {% set kind = 'printer' %}
+
+  {% elif 'camera' in label or 'thermal imag' in label %}
+    {% set kind = 'camera' %}
+
+  {% elif 'projector' in label %}
+    {% set kind = 'projector' %}
+
+  {% elif 'caliper' in label or 'calliper' in label or 'vernier' in label %}
+    {% set kind = 'caliper' %}
+
+  {% elif 'robot' in label or group == 'robotics' %}
+    {% set kind = 'robotics' %}
+
+  {% elif 'microscope' in label or 'pipette' in label or 'test tube' in label or group == 'biology' %}
+    {% set kind = 'biology' %}
+
+  {% elif 'pendulum' in label or 'spectrometer' in label or 'magnet' in label or group == 'physics' %}
+    {% set kind = 'physics' %}
+
+  {% elif 'software' in label or 'coding' in label or 'programming' in label or group == 'software' %}
+    {% set kind = 'software' %}
+
+  {% elif 'wrench' in label or 'gear' in label or 'drill' in label or 'lathe' in label or group == 'mechanical' %}
+    {% set kind = 'mechanical' %}
+
+  {% else %}
+    {% set kind = 'generic' %}
+  {% endif %}
+
+  <span class="instrument-icon instrument-icon-{{ kind }}"
+        aria-hidden="true">
+
+    <svg xmlns="http://www.w3.org/2000/svg"
+         width="48"
+         height="48"
+         viewBox="0 0 64 64"
+         fill="none"
+         stroke="#193750"
+         stroke-width="2"
+         stroke-linecap="round"
+         stroke-linejoin="round"
+         focusable="false">
+
+      <rect x="1" y="1" width="62" height="62"
+            rx="13" fill="#F0F7FF" stroke="none"/>
+
+      {% if kind == 'multimeter' %}
+
+        <rect x="16" y="5" width="32" height="50" rx="6" fill="#FBBF24"/>
+        <rect x="21" y="11" width="22" height="12" rx="2" fill="#A7F3D0"/>
+        <path d="M25 17h5m5 0h4" stroke="#047857"/>
+        <circle cx="32" cy="35" r="8" fill="#FB923C"/>
+        <path d="m32 35 4-4" stroke="#FFFFFF" stroke-width="3"/>
+        <circle cx="25" cy="48" r="2" fill="#EF4444" stroke="#EF4444"/>
+        <circle cx="39" cy="48" r="2" fill="#2563EB" stroke="#2563EB"/>
+        <path d="M25 53v7" stroke="#EF4444" stroke-width="3"/>
+        <path d="M39 53v7" stroke="#2563EB" stroke-width="3"/>
+
+      {% elif kind == 'oscilloscope' %}
+
+        <rect x="4" y="12" width="56" height="36" rx="5" fill="#93C5FD"/>
+        <rect x="10" y="18" width="32" height="23" rx="2" fill="#15364A"/>
+        <path d="m12 31 6-1 4-8 7 15 5-9h6" stroke="#4ADE80" stroke-width="2.5"/>
+        <circle cx="51" cy="24" r="4" fill="#FB923C"/>
+        <circle cx="51" cy="36" r="3" fill="#FDE047"/>
+        <path d="M15 49v5h7m22-5v5h7" stroke="#2563EB" stroke-width="3"/>
+
+      {% elif kind == 'arduino' %}
+
+        <rect x="10" y="12" width="44" height="40" rx="5" fill="#14B8A6"/>
+        <rect x="23" y="23" width="18" height="18" rx="2" fill="#334155"/>
+        <rect x="6" y="19" width="10" height="13" rx="2" fill="#CBD5E1"/>
+        <path d="M20 7v5m8-5v5m8-5v5m8-5v5M20 52v5m8-5v5m8-5v5m8-5v5" stroke="#D97706" stroke-width="3"/>
+        <path d="M27 29h10m-10 6h5" stroke="#E2E8F0"/>
+        <circle cx="46" cy="44" r="3" fill="#FDE047" stroke="#FDE047"/>
+
+      {% elif kind == 'raspberry' %}
+
+        <rect x="12" y="6" width="40" height="51" rx="5" fill="#4ADE80"/>
+        <rect x="23" y="24" width="17" height="17" rx="2" fill="#475569"/>
+        <rect x="6" y="15" width="12" height="13" rx="2" fill="#CBD5E1"/>
+        <rect x="46" y="15" width="12" height="13" rx="2" fill="#93C5FD"/>
+        <rect x="46" y="34" width="12" height="13" rx="2" fill="#93C5FD"/>
+        <path d="M24 7v8m7-8v8m7-8v8" stroke="#CA8A04" stroke-width="3"/>
+        <circle cx="23" cy="48" r="3" fill="#F43F5E" stroke="#F43F5E"/>
+        <circle cx="31" cy="48" r="3" fill="#F43F5E" stroke="#F43F5E"/>
+
+      {% elif kind == 'soldering' %}
+
+        <rect x="5" y="36" width="28" height="19" rx="4" fill="#A78BFA"/>
+        <rect x="9" y="40" width="12" height="7" rx="1" fill="#A7F3D0"/>
+        <circle cx="26" cy="47" r="3" fill="#FBBF24"/>
+        <path d="m38 27 7 5 11-18-8-5-10 18Z" fill="#FB923C"/>
+        <path d="m38 27-9 12" stroke="#64748B" stroke-width="4"/>
+        <path d="M32 49c8 0 3-11 12-12" stroke="#2563EB"/>
+        <path d="M39 54h20m-17-2 7-17" stroke="#0F766E" stroke-width="3"/>
+
+      {% elif kind == 'power' %}
+
+        <rect x="4" y="14" width="56" height="36" rx="5" fill="#BFDBFE"/>
+        <rect x="10" y="20" width="24" height="13" rx="2" fill="#15364A"/>
+        <path d="M14 26h6m5 0h5" stroke="#4ADE80" stroke-width="2.5"/>
+        <circle cx="47" cy="26" r="6" fill="#FBBF24"/>
+        <circle cx="15" cy="42" r="3" fill="#EF4444" stroke="#EF4444"/>
+        <circle cx="28" cy="42" r="3" fill="#2563EB" stroke="#2563EB"/>
+        <circle cx="44" cy="42" r="2" fill="#22C55E" stroke="#22C55E"/>
+        <path d="M14 51v5m36-5v5" stroke="#64748B" stroke-width="3"/>
+
+      {% elif kind == 'printer' %}
+
+        <rect x="12" y="8" width="40" height="46" rx="3" fill="#DBEAFE"/>
+        <rect x="18" y="17" width="28" height="29" rx="2" fill="#FFFFFF" stroke="#60A5FA"/>
+        <path d="M12 18h40M32 18v9" stroke="#2563EB" stroke-width="3"/>
+        <path d="M27 27h10l-3 8h-4l-3-8Z" fill="#FB923C"/>
+        <path d="M32 35v6" stroke="#F97316" stroke-width="3"/>
+        <rect x="25" y="41" width="14" height="8" rx="1" fill="#A78BFA"/>
+        <path d="M8 55h48" stroke="#0F766E" stroke-width="4"/>
+        <circle cx="46" cy="12" r="2" fill="#22C55E" stroke="none"/>
+
+      {% elif kind == 'camera' %}
+
+        <path d="M7 20h12l5-7h16l5 7h12v31H7V20Z" fill="#A78BFA"/>
+        <circle cx="32" cy="35" r="12" fill="#2563EB"/>
+        <circle cx="32" cy="35" r="7" fill="#67E8F9"/>
+        <circle cx="29" cy="32" r="2" fill="#FFFFFF" stroke="none"/>
+        <rect x="45" y="24" width="8" height="5" rx="1" fill="#FDE047"/>
+        <path d="M12 14h7" stroke="#F43F5E" stroke-width="4"/>
+
+      {% elif kind == 'projector' %}
+
+        <rect x="4" y="19" width="56" height="30" rx="6" fill="#A5B4FC"/>
+        <circle cx="44" cy="34" r="11" fill="#2563EB"/>
+        <circle cx="44" cy="34" r="6" fill="#67E8F9"/>
+        <circle cx="42" cy="32" r="2" fill="#FFFFFF" stroke="none"/>
+        <path d="M11 28h12m-12 6h12m-12 6h8" stroke="#4F46E5"/>
+        <rect x="12" y="13" width="11" height="6" rx="2" fill="#FBBF24"/>
+        <path d="M15 50v5m34-5v5" stroke="#64748B" stroke-width="3"/>
+
+      {% elif kind == 'caliper' %}
+
+        <rect x="6" y="29" width="52" height="10" rx="2" fill="#67E8F9"/>
+        <path d="M13 13v16m0 10v15m10-41v16m0 10v15M13 54h10" stroke="#0891B2" stroke-width="4"/>
+        <rect x="34" y="24" width="18" height="20" rx="2" fill="#FB923C"/>
+        <rect x="37" y="28" width="12" height="8" rx="1" fill="#DCFCE7"/>
+        <path d="M39 24V14m10 10V14M39 44v8h10v-8" stroke="#EA580C" stroke-width="3"/>
+        <path d="M27 30v5m4-5v3M9 30v5" stroke="#0E7490"/>
+
+      {% elif kind == 'physics' %}
+
+        <circle cx="32" cy="32" r="5" fill="#F97316" stroke="#C2410C"/>
+        <ellipse cx="32" cy="32" rx="25" ry="10" stroke="#2563EB" stroke-width="3"/>
+        <ellipse cx="32" cy="32" rx="25" ry="10" transform="rotate(60 32 32)" stroke="#9333EA" stroke-width="3"/>
+        <ellipse cx="32" cy="32" rx="25" ry="10" transform="rotate(120 32 32)" stroke="#059669" stroke-width="3"/>
+        <circle cx="56" cy="32" r="3" fill="#2563EB" stroke="none"/>
+        <circle cx="20" cy="11" r="3" fill="#9333EA" stroke="none"/>
+        <circle cx="20" cy="53" r="3" fill="#059669" stroke="none"/>
+
+      {% elif kind == 'biology' %}
+
+        <path d="M21 11 31 6l15 25-10 6-15-26Z" fill="#A78BFA"/>
+        <path d="m21 11-3-5 8-4 4 5" fill="#60A5FA"/>
+        <path d="M44 28c16 9 11 25-2 26H23" stroke="#0D9488" stroke-width="6"/>
+        <rect x="17" y="36" width="24" height="5" rx="2" fill="#FBBF24"/>
+        <circle cx="47" cy="38" r="5" fill="#FB923C"/>
+        <path d="M28 42v10" stroke="#2563EB" stroke-width="4"/>
+        <rect x="12" y="53" width="43" height="6" rx="3" fill="#14B8A6"/>
+
+      {% elif kind == 'software' %}
+
+        <rect x="8" y="10" width="48" height="35" rx="4" fill="#6366F1"/>
+        <rect x="13" y="15" width="38" height="24" rx="2" fill="#DBEAFE"/>
+        <path d="m25 21-7 6 7 6" stroke="#7C3AED" stroke-width="3"/>
+        <path d="m39 21 7 6-7 6" stroke="#0284C7" stroke-width="3"/>
+        <path d="m34 20-4 14" stroke="#F97316" stroke-width="3"/>
+        <path d="M27 45v8h10v-8" fill="#93C5FD"/>
+        <rect x="18" y="53" width="28" height="5" rx="2" fill="#14B8A6"/>
+
+      {% elif kind == 'mechanical' %}
+
+        <path d="m27 6 10 0 2 8 6 3 8-2 5 9-6 6v5l6 6-5 9-8-2-6 3-2 8H27l-2-8-6-3-8 2-5-9 6-6v-5l-6-6 5-9 8 2 6-3 2-8Z" fill="#38BDF8"/>
+        <circle cx="32" cy="32" r="15" fill="#FBBF24"/>
+        <circle cx="32" cy="32" r="7" fill="#F97316"/>
+        <circle cx="32" cy="32" r="3" fill="#FFFFFF" stroke="none"/>
+
+      {% elif kind == 'robotics' %}
+
+        <path d="M32 14V7" stroke="#7C3AED" stroke-width="3"/>
+        <circle cx="32" cy="6" r="3" fill="#F43F5E" stroke="none"/>
+        <rect x="13" y="14" width="38" height="29" rx="7" fill="#67E8F9"/>
+        <rect x="7" y="22" width="6" height="13" rx="2" fill="#A78BFA"/>
+        <rect x="51" y="22" width="6" height="13" rx="2" fill="#A78BFA"/>
+        <circle cx="24" cy="26" r="4" fill="#6366F1"/>
+        <circle cx="40" cy="26" r="4" fill="#6366F1"/>
+        <path d="M25 35h14" stroke="#F97316" stroke-width="3"/>
+        <rect x="19" y="45" width="26" height="12" rx="3" fill="#FBBF24"/>
+        <path d="M14 49v7m36-7v7M26 57v4m12-4v4" stroke="#0D9488" stroke-width="3"/>
+
+      {% else %}
+
+        <path d="m32 7 23 13-23 13L9 20 32 7Z" fill="#FBBF24"/>
+        <path d="M9 20v25l23 13V33L9 20Z" fill="#FB923C"/>
+        <path d="M32 33v25l23-13V20L32 33Z" fill="#60A5FA"/>
+        <path d="m21 13 23 14v10" stroke="#FFFFFF" stroke-width="3"/>
+
+      {% endif %}
+
+    </svg>
+  </span>
+
+{% endmacro %}
